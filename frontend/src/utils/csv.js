@@ -1,0 +1,3 @@
+import { kindLabel } from './format.js';
+export function exportCsv(records) { const safe = v => { let s = String(v ?? ''); if (/^[\s]*[=+\-@\t\r\n]/.test(s))
+    s = "'" + s; return '"' + s.replaceAll('"', '""') + '"'; }; const rows = [['Tipo', 'Descripción', 'Fecha', 'Categoría', 'Monto MXN'], ...records.filter(r => r.kind !== 'task').map(r => [kindLabel(r.kind), r.title, r.date, r.category, (r.cents / 100).toFixed(2)])]; const url = URL.createObjectURL(new Blob(['\uFEFF' + rows.map(r => r.map(safe).join(',')).join('\r\n')], { type: 'text/csv;charset=utf-8' })); const a = document.createElement('a'); a.href = url; a.download = 'diaflow-cuentas.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000); }
