@@ -1,0 +1,22 @@
+{
+  "[\"RATE#12ca17b49af2289436f303e0166030a21e525d266e209267433801a8fd4071a0\",\"2995509\"]": {
+    "pk": "RATE#12ca17b49af2289436f303e0166030a21e525d266e209267433801a8fd4071a0",
+    "sk": "2995509",
+    "count": 1,
+    "ttl": 1797306600
+  },
+  "[\"EMAIL#dav2309dfm@gmail.com\",\"PROFILE\"]": {
+    "pk": "EMAIL#dav2309dfm@gmail.com",
+    "sk": "PROFILE",
+    "id": "b4e87e5e-db7a-43f6-9b3e-3966d50201e3",
+    "name": "David",
+    "email": "dav2309dfm@gmail.com",
+    "passwordHash": "79f037ba3caed7829d288f037bf90d84:4710d392b54a7036cf5ce87a77a7420de5f501c7661eff5e2cfd68b409cbbe5377ae59a812fa59fc379c4532a0c21a8f9a028d89235360abfa0c146d9ada049f"
+  },
+  "[\"AI#b4e87e5e-db7a-43f6-9b3e-3966d50201e3\",\"2995509\"]": {
+    "pk": "AI#b4e87e5e-db7a-43f6-9b3e-3966d50201e3",
+    "sk": "2995509",
+    "count": 1,
+    "ttl": 1797306600
+  }
+}

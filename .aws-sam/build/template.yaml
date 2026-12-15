@@ -1,0 +1,134 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: DiaFlow - API serverless, DynamoDB, Amazon S3 y Amazon Bedrock
+Parameters:
+  JwtSecret:
+    Type: String
+    NoEcho: true
+    MinLength: 32
+  FrontendOrigin:
+    Type: String
+    Default: http://localhost:5173
+    Description: Origen exacto del frontend (sin barra final)
+  BedrockModelId:
+    Type: String
+    Default: amazon.nova-lite-v1:0
+  BedrockModelArn:
+    Type: String
+    Default: arn:aws:bedrock:us-east-1::foundation-model/amazon.nova-lite-v1:0
+Resources:
+  ReceiptsBucket:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        IgnorePublicAcls: true
+        BlockPublicPolicy: true
+        RestrictPublicBuckets: true
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+        - ServerSideEncryptionByDefault:
+            SSEAlgorithm: AES256
+  RecordsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+      - AttributeName: pk
+        AttributeType: S
+      - AttributeName: sk
+        AttributeType: S
+      KeySchema:
+      - AttributeName: pk
+        KeyType: HASH
+      - AttributeName: sk
+        KeyType: RANGE
+      TimeToLiveSpecification:
+        AttributeName: ttl
+        Enabled: true
+      SSESpecification:
+        SSEEnabled: true
+  Api:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      StageName: $default
+      CorsConfiguration:
+        AllowOrigins:
+        - Ref: FrontendOrigin
+        AllowHeaders:
+        - Authorization
+        - Content-Type
+        AllowMethods:
+        - GET
+        - POST
+        - PATCH
+        - DELETE
+        - OPTIONS
+      DefaultRouteSettings:
+        ThrottlingBurstLimit: 20
+        ThrottlingRateLimit: 10
+  ApiFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Runtime: nodejs22.x
+      CodeUri: ApiFunction
+      Handler: src/handler.handler
+      Timeout: 28
+      MemorySize: 512
+      Environment:
+        Variables:
+          JWT_SECRET:
+            Ref: JwtSecret
+          RECEIPTS_BUCKET:
+            Ref: ReceiptsBucket
+          TABLE_NAME:
+            Ref: RecordsTable
+          BEDROCK_MODEL_ID:
+            Ref: BedrockModelId
+      Policies:
+      - DynamoDBCrudPolicy:
+          TableName:
+            Ref: RecordsTable
+      - Statement:
+        - Effect: Allow
+          Action:
+          - s3:GetObject
+          - s3:PutObject
+          - s3:DeleteObject
+          Resource:
+            Fn::Sub: ${ReceiptsBucket.Arn}/*
+        - Effect: Allow
+          Action: dynamodb:TransactWriteItems
+          Resource:
+            Fn::GetAtt:
+            - RecordsTable
+            - Arn
+        - Effect: Allow
+          Action: bedrock:InvokeModel
+          Resource:
+            Ref: BedrockModelArn
+      Events:
+        Proxy:
+          Type: HttpApi
+          Properties:
+            ApiId:
+              Ref: Api
+            Path: /api/{proxy+}
+            Method: ANY
+    Metadata:
+      SamResourceId: ApiFunction
+  ApiLogs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName:
+        Fn::Sub: /aws/lambda/${ApiFunction}
+      RetentionInDays: 7
+Outputs:
+  ReceiptsBucketName:
+    Value:
+      Ref: ReceiptsBucket
+  ApiUrl:
+    Value:
+      Fn::Sub: https://${Api}.execute-api.${AWS::Region}.${AWS::URLSuffix}
